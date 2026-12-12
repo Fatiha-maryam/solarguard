@@ -1,4 +1,11 @@
-data/images/
+venv/
+.venv/
 __pycache__/
-*.pyc
+*.py[cod]
 .env
+data/raw/
+data/processed/*
+!data/processed/classification/
+data/processed/classification/*
+!data/processed/classification/feature_columns.json
+data/images/
