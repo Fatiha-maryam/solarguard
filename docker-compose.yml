@@ -1,0 +1,14 @@
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    container_name: solarguard_db
+    environment:
+      POSTGRES_USER: fatiha_solar
+      POSTGRES_PASSWORD: fat1234
+      POSTGRES_DB: solarguard
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+volumes:
+  pgdata:
