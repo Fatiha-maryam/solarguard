@@ -5,9 +5,9 @@ Connection settings come from environment variables (defaults in brackets):
     DB_HOST [127.0.0.1]  DB_PORT [5433]  DB_NAME [solarguard]
     DB_USER [fatiha_solar]  DB_PASSWORD [required]
 
-The PostgreSQL JDBC driver is downloaded automatically by Spark the first time
-(from Maven Central). If that fails, download postgresql-42.7.4.jar from
-https://jdbc.postgresql.org/download/ and set SPARK_JDBC_JAR to its full path.
+The PostgreSQL JDBC driver must already be available in PySpark's jars folder.
+Download postgresql-42.7.4.jar and copy it into that folder before running.
+Alternatively, set SPARK_JDBC_JAR to the full path of the JAR file.
 """
 import os
 
