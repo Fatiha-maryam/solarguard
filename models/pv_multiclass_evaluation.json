@@ -1,0 +1,115 @@
+{
+    "accuracy": 0.9263157894736842,
+    "macro_precision": 0.9293822162243215,
+    "macro_recall": 0.9262998575498576,
+    "macro_f1": 0.9272662130281709,
+    "classification_report": {
+        "Bird-drop": {
+            "precision": 0.9444444444444444,
+            "recall": 1.0,
+            "f1-score": 0.9714285714285714,
+            "support": 17.0
+        },
+        "Clean": {
+            "precision": 0.8421052631578947,
+            "recall": 0.8888888888888888,
+            "f1-score": 0.8648648648648649,
+            "support": 18.0
+        },
+        "Dusty": {
+            "precision": 0.8666666666666667,
+            "recall": 0.8125,
+            "f1-score": 0.8387096774193549,
+            "support": 16.0
+        },
+        "Electrical-damage": {
+            "precision": 0.9230769230769231,
+            "recall": 0.9230769230769231,
+            "f1-score": 0.9230769230769231,
+            "support": 13.0
+        },
+        "Physical-Damage": {
+            "precision": 1.0,
+            "recall": 0.9333333333333333,
+            "f1-score": 0.9655172413793104,
+            "support": 15.0
+        },
+        "Snow-Covered": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1-score": 1.0,
+            "support": 16.0
+        },
+        "accuracy": 0.9263157894736842,
+        "macro avg": {
+            "precision": 0.9293822162243215,
+            "recall": 0.9262998575498576,
+            "f1-score": 0.9272662130281709,
+            "support": 95.0
+        },
+        "weighted avg": {
+            "precision": 0.9271591258848877,
+            "recall": 0.9263157894736842,
+            "f1-score": 0.926147018328975,
+            "support": 95.0
+        }
+    },
+    "confusion_matrix": [
+        [
+            17,
+            0,
+            0,
+            0,
+            0,
+            0
+        ],
+        [
+            0,
+            16,
+            2,
+            0,
+            0,
+            0
+        ],
+        [
+            1,
+            2,
+            13,
+            0,
+            0,
+            0
+        ],
+        [
+            0,
+            1,
+            0,
+            12,
+            0,
+            0
+        ],
+        [
+            0,
+            0,
+            0,
+            1,
+            14,
+            0
+        ],
+        [
+            0,
+            0,
+            0,
+            0,
+            0,
+            16
+        ]
+    ],
+    "class_names": [
+        "Bird-drop",
+        "Clean",
+        "Dusty",
+        "Electrical-damage",
+        "Physical-Damage",
+        "Snow-Covered"
+    ]
+}

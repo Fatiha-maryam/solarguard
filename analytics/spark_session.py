@@ -27,7 +27,7 @@ def get_spark(app_name="SolarGuard"):
     )
     jar = os.getenv("SPARK_JDBC_JAR")
     if jar:
-        builder = builder.config("spark.jars", jar)
+        builder = builder.config("spark.driver.extraClassPath", jar)
     elif JDBC_PACKAGE:
         builder = builder.config("spark.jars.packages", JDBC_PACKAGE)
     spark = builder.getOrCreate()

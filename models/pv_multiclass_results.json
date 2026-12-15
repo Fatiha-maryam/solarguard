@@ -1,0 +1,22 @@
+{
+    "model": "MobileNetV2",
+    "tensorflow_version": "2.15.1",
+    "image_size": [
+        160,
+        160
+    ],
+    "batch_size": 8,
+    "epochs_requested": 20,
+    "epochs_completed": 20,
+    "classes": [
+        "Bird-drop",
+        "Clean",
+        "Dusty",
+        "Electrical-damage",
+        "Physical-Damage",
+        "Snow-Covered"
+    ],
+    "test_loss": 0.3277568221092224,
+    "test_accuracy": 0.9263157844543457,
+    "test_accuracy_percentage": 92.63157844543457
+}

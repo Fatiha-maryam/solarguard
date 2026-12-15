@@ -1,1 +1,4 @@
 models/svm.joblib filter=lfs diff=lfs merge=lfs -text
+
+# TensorFlow multiclass models
+models/*.keras filter=lfs diff=lfs merge=lfs -text
