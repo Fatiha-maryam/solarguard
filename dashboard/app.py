@@ -1,4 +1,4 @@
-
+import hashlib
 import json
 import subprocess
 import tempfile
@@ -10,13 +10,14 @@ from PIL import Image
 
 from dashboard.db import (
     read_query,
-    read_query,
     get_farms,
     get_panel_overview,
     get_maintenance_alerts,
     get_table_count,
+    save_prediction,
+    get_prediction_history,
+    get_prediction_stats,
 )
-
 
 # ---------------------------------------------------------
 # PROJECT PATHS
@@ -44,44 +45,250 @@ st.set_page_config(
 # CUSTOM STYLING
 # ---------------------------------------------------------
 
+
 st.markdown("""
 <style>
-    .stApp {
-        background-color: #0B1120;
-        color: #E5E7EB;
-    }
 
-    [data-testid="stSidebar"] {
-        background-color: #111827;
-        border-right: 1px solid #263449;
-    }
+/* ================= GLOBAL THEME ================= */
 
-    [data-testid="stMetric"] {
-        background-color: #151F32;
-        border: 1px solid #263449;
-        padding: 18px;
-        border-radius: 12px;
-    }
+.stApp {
+    background-color: #0B1120;
+    color: #F1F5F9;
+}
 
-    [data-testid="stMetricLabel"] {
-        color: #94A3B8;
-    }
+[data-testid="stAppViewContainer"] {
+    background-color: #0B1120;
+}
 
-    [data-testid="stMetricValue"] {
-        color: #38BDF8;
-    }
+[data-testid="stHeader"] {
+    background-color: #111827;
+}
 
-    h1, h2, h3 {
-        color: #F8FAFC;
-    }
+[data-testid="stToolbar"] {
+    background-color: transparent;
+}
 
-    .subtitle {
-        color: #94A3B8;
-        font-size: 15px;
-    }
+.main .block-container {
+    padding-top: 2rem;
+    padding-bottom: 3rem;
+    max-width: 1500px;
+}
+
+/* ================= TEXT VISIBILITY ================= */
+
+h1, h2, h3, h4, h5 {
+    color: #F8FAFC !important;
+    font-weight: 700;
+}
+
+p, li, label, span {
+    color: inherit;
+}
+
+.stMarkdown p,
+.stMarkdown li {
+    color: #CBD5E1;
+}
+
+.subtitle {
+    color: #AAB8CC !important;
+    font-size: 16px;
+}
+
+.stCaption,
+[data-testid="stCaptionContainer"] {
+    color: #AAB8CC !important;
+}
+
+/* ================= SIDEBAR ================= */
+
+[data-testid="stSidebar"] {
+    background-color: #111827;
+    border-right: 1px solid #263449;
+}
+
+[data-testid="stSidebar"] * {
+    color: #E2E8F0;
+}
+
+[data-testid="stSidebar"] h1 {
+    color: #F8FAFC !important;
+}
+
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p {
+    color: #AAB8CC !important;
+}
+
+[data-testid="stSidebar"] label {
+    color: #CBD5E1 !important;
+    font-weight: 600;
+}
+
+/* ================= BUTTONS ================= */
+
+.stButton > button {
+    background-color: #2563EB !important;
+    color: #FFFFFF !important;
+    border: 1px solid #3B82F6 !important;
+    border-radius: 9px;
+    min-height: 45px;
+    font-weight: 600;
+    transition: 0.2s ease;
+}
+
+.stButton > button p,
+.stButton > button span {
+    color: #FFFFFF !important;
+}
+
+.stButton > button:hover {
+    background-color: #1D4ED8 !important;
+    border-color: #60A5FA !important;
+    color: #FFFFFF !important;
+}
+
+.stButton > button:focus {
+    border-color: #93C5FD !important;
+    color: #FFFFFF !important;
+}
+
+/* ================= INPUTS AND SELECTBOXES ================= */
+
+.stTextInput input,
+.stNumberInput input,
+.stTextArea textarea {
+    background-color: #1E293B !important;
+    color: #F8FAFC !important;
+    border: 1px solid #475569 !important;
+}
+
+[data-baseweb="select"] > div {
+    background-color: #1E293B !important;
+    color: #F8FAFC !important;
+    border-color: #475569 !important;
+}
+
+[data-baseweb="select"] input {
+    color: #F8FAFC !important;
+}
+
+[data-baseweb="popover"],
+[data-baseweb="menu"] {
+    background-color: #1E293B !important;
+}
+
+[data-baseweb="menu"] * {
+    color: #F8FAFC !important;
+}
+
+/* ================= FILE UPLOADER ================= */
+
+[data-testid="stFileUploader"] {
+    background-color: #17243A;
+    border: 1px dashed #64748B;
+    border-radius: 12px;
+    padding: 12px;
+}
+
+[data-testid="stFileUploader"] section {
+    background-color: #1E293B;
+}
+
+[data-testid="stFileUploader"] label,
+[data-testid="stFileUploader"] small,
+[data-testid="stFileUploader"] span {
+    color: #F1F5F9 !important;
+}
+
+[data-testid="stFileUploader"] button {
+    background-color: #2563EB !important;
+    color: #FFFFFF !important;
+}
+
+/* ================= METRIC CARDS ================= */
+
+[data-testid="stMetric"] {
+    background-color: #17243A;
+    border: 1px solid #334155;
+    padding: 20px;
+    border-radius: 12px;
+}
+
+[data-testid="stMetricLabel"] {
+    color: #CBD5E1 !important;
+}
+
+[data-testid="stMetricValue"] {
+    color: #38BDF8 !important;
+}
+
+[data-testid="stMetricDelta"] {
+    color: #A7F3D0 !important;
+}
+
+/* ================= DATAFRAMES AND TABLES ================= */
+
+[data-testid="stDataFrame"],
+[data-testid="stTable"] {
+    border: 1px solid #334155;
+    border-radius: 9px;
+}
+
+[data-testid="stDataFrame"] * {
+    color: #F1F5F9;
+}
+
+/* ================= ALERTS AND STATUS MESSAGES ================= */
+
+[data-testid="stAlert"] {
+    border-radius: 10px;
+}
+
+[data-testid="stAlert"] p {
+    color: inherit !important;
+}
+
+/* ================= RADIO BUTTONS ================= */
+
+[data-testid="stRadio"] label {
+    color: #E2E8F0 !important;
+}
+
+/* ================= DIVIDERS ================= */
+
+hr {
+    border-color: #334155 !important;
+}
+
+/* ================= CHECKBOXES ================= */
+
+[data-testid="stCheckbox"] label {
+    color: #E2E8F0 !important;
+}
+
+/* ================= EXPANDERS ================= */
+
+[data-testid="stExpander"] {
+    background-color: #17243A;
+    border: 1px solid #334155;
+    border-radius: 10px;
+}
+
+[data-testid="stExpander"] summary {
+    color: #F8FAFC !important;
+}
+
+/* ================= CHART CONTAINERS ================= */
+
+[data-testid="stVegaLiteChart"],
+[data-testid="stArrowVegaLiteChart"] {
+    background-color: #17243A;
+    border-radius: 10px;
+    padding: 10px;
+}
+
 </style>
 """, unsafe_allow_html=True)
-
 
 # ---------------------------------------------------------
 # SIDEBAR NAVIGATION
@@ -375,9 +582,21 @@ def show_image_inspection():
 
     st.divider()
 
+
     # -----------------------------------------------------
     # RUN PREDICTION
     # -----------------------------------------------------
+
+    image_hash = hashlib.sha256(image_bytes).hexdigest()
+
+    prediction_key = f"{image_hash}_{selected_model}"
+
+    if st.session_state.get("prediction_key") != prediction_key:
+        st.session_state["prediction_key"] = prediction_key
+        st.session_state["prediction_result"] = None
+        st.session_state["prediction_model"] = None
+        st.session_state["prediction_saved"] = False
+        st.session_state["saved_prediction_id"] = None
 
     if st.button(
         "Run Image Inspection",
@@ -390,117 +609,174 @@ def show_image_inspection():
         ):
 
             try:
-                # Temporary file is automatically removed
-                # after the prediction finishes.
                 with tempfile.TemporaryDirectory(
                     prefix="solarguard_upload_"
                 ) as temp_dir:
 
                     suffix = Path(uploaded_file.name).suffix.lower()
-
-                    image_path = (
-                        Path(temp_dir) /
-                        f"uploaded_image{suffix}"
-                    )
-
+                    image_path = Path(temp_dir) / f"uploaded_image{suffix}"
                     image_path.write_bytes(image_bytes)
 
                     if selected_model.startswith("CNN"):
                         result = run_cnn_prediction(image_path)
                         model_type = "CNN"
-
                     else:
                         result = run_svm_prediction(image_path)
                         model_type = "SVM"
 
+                if not result or result.get("success") is False:
+                    raise ValueError(
+                        result.get("error", "The model returned no prediction.")
+                    )
+
+                st.session_state["prediction_result"] = result
+                st.session_state["prediction_model"] = model_type
+                st.session_state["prediction_saved"] = False
+                st.session_state["saved_prediction_id"] = None
+
                 st.success("Image analysis completed.")
-
-                st.divider()
-
-                st.subheader("3. Inspection Results")
-
-                if model_type == "CNN":
-
-                    col1, col2 = st.columns(2)
-
-                    col1.metric(
-                        "Predicted Condition",
-                        result["predicted_class"],
-                    )
-
-                    col2.metric(
-                        "Model Confidence",
-                        f'{result["confidence"]:.2f}%',
-                    )
-
-                    st.subheader("Class Probability Distribution")
-
-                    probabilities = result["probabilities"]
-
-                    st.bar_chart(
-                        probabilities,
-                        horizontal=True,
-                    )
-
-                    st.dataframe(
-                        [
-                            {
-                                "Panel Condition": name,
-                                "Model Score (%)": score,
-                            }
-                            for name, score in probabilities.items()
-                        ],
-                        use_container_width=True,
-                        hide_index=True,
-                    )
-
-                else:
-
-                    col1, col2 = st.columns(2)
-
-                    col1.metric(
-                        "Predicted Condition",
-                        result["label"],
-                    )
-
-                    col2.metric(
-                        "SVM Decision Score",
-                        f'{result["decision_score"]:.4f}',
-                    )
-
-                    st.metric(
-                        "Extracted Features",
-                        result["feature_count"],
-                    )
-
-                    st.caption(
-                        "The SVM decision score is a classification "
-                        "margin, not a probability or confidence percentage."
-                    )
-
-                st.divider()
-
-                st.caption(
-                    "AI predictions are model outputs and should be "
-                    "reviewed by a qualified inspector before "
-                    "maintenance or operational decisions."
-                )
-
-                st.caption(
-                    "This prediction was not automatically saved "
-                    "to the PostgreSQL database."
-                )
 
             except subprocess.TimeoutExpired:
                 st.error(
-                    "The model took too long to respond. "
-                    "Please try again."
+                    "The model took too long to respond. Please try again."
                 )
 
             except Exception as error:
                 st.error("Image inspection failed.")
                 st.exception(error)
 
+    # -----------------------------------------------------
+    # DISPLAY PERSISTENT PREDICTION
+    # -----------------------------------------------------
+
+    result = st.session_state.get("prediction_result")
+    model_type = st.session_state.get("prediction_model")
+
+    if result is not None:
+
+        st.divider()
+        st.subheader("3. Inspection Results")
+
+        if model_type == "CNN":
+
+            col1, col2 = st.columns(2)
+
+            col1.metric(
+                "Predicted Condition",
+                result["predicted_class"],
+            )
+
+            col2.metric(
+                "Model Confidence",
+                f'{result["confidence"]:.2f}%',
+            )
+
+            st.subheader("Class Probability Distribution")
+
+            probabilities = result["probabilities"]
+
+            st.bar_chart(
+                probabilities,
+                horizontal=True,
+            )
+
+            st.dataframe(
+                [
+                    {
+                        "Panel Condition": name,
+                        "Model Score (%)": score,
+                    }
+                    for name, score in probabilities.items()
+                ],
+                use_container_width=True,
+                hide_index=True,
+            )
+
+        else:
+
+            col1, col2 = st.columns(2)
+
+            col1.metric(
+                "Predicted Condition",
+                result["label"],
+            )
+
+            col2.metric(
+                "SVM Decision Score",
+                f'{result["decision_score"]:.4f}',
+            )
+
+            st.metric(
+                "Extracted Features",
+                result["feature_count"],
+            )
+
+            st.caption(
+                "The SVM decision score is a classification "
+                "margin, not a probability or confidence percentage."
+            )
+
+        st.divider()
+
+        st.caption(
+            "AI predictions are model outputs and should be "
+            "reviewed by a qualified inspector before "
+            "maintenance or operational decisions."
+        )
+
+        # -------------------------------------------------
+        # SAVE PREDICTION TO DATABASE
+        # -------------------------------------------------
+
+        if st.session_state.get("prediction_saved"):
+            st.success(
+                f"Prediction saved successfully. "
+                f"Database ID: {st.session_state['saved_prediction_id']}"
+            )
+
+        else:
+            if st.button(
+                "Save Prediction to Database",
+                type="secondary",
+                use_container_width=True,
+            ):
+
+                try:
+                    if model_type == "CNN":
+                        prediction_id = save_prediction(
+                            image_name=uploaded_file.name,
+                            model_name="CNN",
+                            predicted_class=result["predicted_class"],
+                            confidence_pct=result["confidence"],
+                            probabilities=result["probabilities"],
+                        )
+
+                    else:
+                        predicted_class = (
+                            "Healthy"
+                            if result["label"] == "Healthy"
+                            else "Defective"
+                        )
+
+                        prediction_id = save_prediction(
+                            image_name=uploaded_file.name,
+                            model_name="SVM",
+                            predicted_class=predicted_class,
+                            decision_score=result["decision_score"],
+                            feature_count=result["feature_count"],
+                        )
+
+                    st.session_state["prediction_saved"] = True
+                    st.session_state["saved_prediction_id"] = prediction_id
+
+                    st.success(
+                        f"Prediction saved successfully. "
+                        f"Database ID: {prediction_id}"
+                    )
+
+                except Exception as error:
+                    st.error("Could not save prediction to PostgreSQL.")
+                    st.exception(error)
 
 # ---------------------------------------------------------
 
@@ -511,7 +787,82 @@ def show_image_inspection():
 
 def show_analytics():
     st.title("Solar Analytics")
-    st.caption("Insights generated by the PySpark analytics pipeline.")
+    st.caption("AI inspection insights and PySpark-generated performance analytics.")
+
+    # ---------------------------------------------------------
+    # AI MODEL PREDICTION ANALYTICS
+    # ---------------------------------------------------------
+
+    st.header("AI Model Prediction Analytics")
+
+    try:
+        prediction_stats = get_prediction_stats()
+        prediction_history = get_prediction_history(limit=100)
+
+        cnn_count = int(
+            prediction_stats.loc[
+                prediction_stats["model_name"] == "CNN",
+                "total_predictions"
+            ].sum()
+        )
+
+        svm_count = int(
+            prediction_stats.loc[
+                prediction_stats["model_name"] == "SVM",
+                "total_predictions"
+            ].sum()
+        )
+
+        total_predictions = cnn_count + svm_count
+
+        col1, col2, col3 = st.columns(3)
+        col1.metric("Total AI Predictions", f"{total_predictions:,}")
+        col2.metric("CNN Predictions", f"{cnn_count:,}")
+        col3.metric("SVM Predictions", f"{svm_count:,}")
+
+        st.subheader("Prediction Distribution by Class")
+
+        if not prediction_history.empty:
+            class_distribution = (
+                prediction_history.groupby("predicted_class")
+                .size()
+                .reset_index(name="prediction_count")
+                .set_index("predicted_class")
+            )
+            st.bar_chart(class_distribution)
+
+            st.subheader("Recent Prediction History")
+
+            model_filter = st.selectbox(
+                "Filter by AI model",
+                ["All Models", "CNN", "SVM"],
+                key="prediction_model_filter"
+            )
+
+            filtered_history = prediction_history.copy()
+
+            if model_filter != "All Models":
+                filtered_history = filtered_history[
+                    filtered_history["model_name"] == model_filter
+                ]
+
+            st.dataframe(
+                filtered_history,
+                use_container_width=True,
+                hide_index=True
+            )
+        else:
+            st.info("No saved AI predictions are available yet.")
+
+    except Exception as error:
+        st.error("Unable to load AI prediction analytics.")
+        st.exception(error)
+
+    st.divider()
+
+    # ---------------------------------------------------------
+    # EXISTING PYSPARK ANALYTICS
+    # ---------------------------------------------------------
 
     try:
         defects = read_query("""
@@ -665,6 +1016,7 @@ def show_database():
         "defect_energy_impact",
         "maintenance_priority",
         "image_analysis",
+        "model_prediction_history",
     ]
 
     try:
